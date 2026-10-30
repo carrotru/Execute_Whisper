@@ -1,252 +1,114 @@
-<!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Execute Whisper</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Whisper SRT 字幕筆記</title>
 <style>
+  /* 版面：單欄 720px 步驟筆記，鴻儒筆記深色琥珀風格；頂部切換線上／本地端，本地端再分系統 */
   :root{
-    --bg: #14171c;
-    --panel: #1b1f26;
-    --line: #2a2f38;
-    --text: #dfe3e8;
-    --dim: #8791a0;
-    --amber: #e0a458;
-    --amber-soft: rgba(224,164,88,0.12);
-    --green: #7ee2a8;
-    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    color-scheme: dark;
+    --bg:#14171c; --panel:#1b1f26; --well:#0f1216; --line:#2a2f38;
+    --text:#dfe3e8; --strong:#ffffff; --dim:#8791a0;
+    --amber:#e0a458; --amber-soft:rgba(224,164,88,0.12); --amber-line:rgba(224,164,88,0.3);
+    --amber-text:#f0d6ac; --code:#f0c987; --pre:#c7d0da; --green:#7ee2a8;
+    --mono:'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sans:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   }
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:var(--sans);
-    line-height:1.7;
-    padding:0 0 80px;
-  }
-  header{
-    padding:56px 24px 40px;
-    border-bottom:1px solid var(--line);
-    background:
-      linear-gradient(180deg, rgba(224,164,88,0.06), transparent 60%);
-  }
-  .wrap{max-width:720px; margin:0 auto; padding:0 24px;}
-  header .wrap{padding:0;}
-  .eyebrow{
-    font-family:var(--mono);
-    font-size:12.5px;
-    letter-spacing:0.14em;
-    text-transform:uppercase;
-    color:var(--amber);
-    margin:0 0 14px;
-  }
-  h1{
-    font-size:clamp(26px,4vw,34px);
-    margin:0 0 12px;
-    font-weight:650;
-    letter-spacing:-0.01em;
-    color:#fff;
-  }
-  .sub{color:var(--dim); font-size:15px; margin:0; max-width:560px;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.7; padding-block:0 64px;}
+  header{padding:48px 24px 28px; border-bottom:1px solid var(--line); background:linear-gradient(180deg, rgba(224,164,88,0.06), transparent 60%);}
+  .wrap, main{max-width:720px; margin:0 auto;}
+  main{padding:0 24px;}
+  .eyebrow{font-family:var(--mono); font-size:12.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--amber); margin:0 0 12px;}
+  h1{font-size:clamp(24px,4vw,32px); margin:0 0 10px; font-weight:650; color:var(--strong); text-wrap:balance;}
+  .sub{color:var(--dim); margin:0 0 22px; max-width:560px;}
 
-  main{max-width:720px; margin:0 auto; padding:0 24px;}
+  /* 線上／本地端 切換 */
+  .mode{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:var(--well); border:1px solid var(--line); border-radius:10px; max-width:420px;}
+  .mode button{
+    font-family:var(--sans); font-size:14.5px; font-weight:600;
+    background:transparent; color:var(--dim); border:0; border-radius:7px;
+    padding:9px 12px; cursor:pointer; display:grid; gap:0; text-align:center;
+  }
+  .mode button small{font-family:var(--mono); font-size:11.5px; font-weight:400; color:var(--dim);}
+  .mode button:hover{color:var(--strong);}
+  .mode button[aria-selected="true"]{background:var(--amber); color:var(--bg);}
+  .mode button[aria-selected="true"] small{color:var(--bg); opacity:.75;}
 
-  .step{
-    display:flex;
-    gap:20px;
-    padding:32px 0;
-    border-bottom:1px solid var(--line);
-  }
-  .step:last-child{border-bottom:none;}
-  .num{
-    font-family:var(--mono);
-    font-size:14px;
-    color:var(--amber);
-    background:var(--amber-soft);
-    border:1px solid rgba(224,164,88,0.3);
-    width:34px; height:34px;
-    min-width:34px;
-    border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-weight:600;
-  }
-  .step-body h3{
-    margin:4px 0 10px;
-    font-size:18px;
-    color:#fff;
-    font-weight:600;
-  }
-  .step-body p{margin:0 0 10px; color:var(--text); font-size:15px;}
-  .step-body .note-inline{color:var(--dim); font-size:13.5px;}
+  .os-bar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 0; border-bottom:1px solid var(--line);}
+  .os-bar span{color:var(--dim); font-size:13.5px;}
+  .tabs{display:flex; gap:6px;}
+  .tab{font-family:var(--mono); font-size:13px; background:transparent; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 14px; cursor:pointer;}
+  .tab:hover{border-color:var(--amber); color:var(--amber);}
+  .tab[aria-selected="true"]{background:var(--amber-soft); border-color:var(--amber); color:var(--amber); font-weight:600;}
+  button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
 
-  .btn{
-    display:inline-block;
-    font-family:var(--mono);
-    font-size:13px;
-    background:#0f1216;
-    border:1px solid var(--line);
-    color:var(--green);
-    padding:2px 8px;
-    border-radius:5px;
-  }
+  .phase{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; padding:26px 0 10px; border-bottom:1px solid var(--line);}
+  .phase b{font-family:var(--mono); font-size:12.5px; letter-spacing:0.14em; color:var(--bg); background:var(--amber); padding:2px 10px; border-radius:4px;}
+  .phase span{color:var(--dim); font-size:13.5px;}
 
-  code, .code-inline{
-    font-family:var(--mono);
-    background:#0f1216;
-    border:1px solid var(--line);
-    padding:1px 7px;
-    border-radius:5px;
-    font-size:13.5px;
-    color:#f0c987;
-  }
+  .step{display:flex; gap:20px; padding:26px 0; border-bottom:1px solid var(--line);}
+  .num{font-family:var(--mono); font-size:14px; font-weight:600; color:var(--amber); background:var(--amber-soft); border:1px solid var(--amber-line); width:34px; height:34px; min-width:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;}
+  .step-body{min-width:0; flex:1;}
+  .step-body h3{margin:4px 0 8px; font-size:18px; color:var(--strong); font-weight:600;}
+  .step-body p{margin:0 0 8px;}
+  .step-body b{color:var(--strong);}
+  .note{color:var(--dim); font-size:13.5px;}
 
-  .code-block{
-    background:#0f1216;
-    border:1px solid var(--line);
-    border-radius:8px;
-    overflow:hidden;
-    margin:12px 0;
-  }
-  .code-top{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:8px 14px;
-    border-bottom:1px solid var(--line);
-    background:var(--panel);
-  }
-  .code-label{font-size:12px;color:var(--dim);font-family:var(--mono);}
-  .copy-btn{
-    background:transparent;
-    border:1px solid var(--line);
-    color:var(--text);
-    font-size:12px;
-    padding:4px 11px;
-    border-radius:6px;
-    cursor:pointer;
-    font-family:var(--mono);
-    transition:background .15s, border-color .15s, color .15s;
-  }
+  code{font-family:var(--mono); background:var(--well); border:1px solid var(--line); padding:1px 7px; border-radius:5px; font-size:13.5px; color:var(--code); overflow-wrap:anywhere;}
+  .code-block{background:var(--well); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:10px 0;}
+  .code-top{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel);}
+  .code-label{font-size:12px; color:var(--dim); font-family:var(--mono);}
+  .copy-btn{background:transparent; border:1px solid var(--line); color:var(--text); font-size:12px; padding:4px 11px; border-radius:6px; cursor:pointer; font-family:var(--mono); white-space:nowrap;}
   .copy-btn:hover{border-color:var(--amber); color:var(--amber);}
-  .copy-btn.copied{
-    background:var(--amber);
-    border-color:var(--amber);
-    color:#14171c;
-    font-weight:600;
-  }
-  pre{
-    font-family:var(--mono);
-    font-size:13px;
-    padding:14px 16px;
-    overflow-x:auto;
-    color:#c7d0da;
-    line-height:1.6;
-    margin:0;
-    white-space:pre-wrap;
-    word-break:break-all;
-  }
+  .copy-btn.copied{background:var(--amber); border-color:var(--amber); color:var(--bg); font-weight:600;}
+  pre{font-family:var(--mono); font-size:13px; line-height:1.6; padding:14px 16px; margin:0; color:var(--pre); white-space:pre-wrap; word-break:break-all;}
+  pre .fn{color:var(--amber); font-weight:600;}
 
-  .link-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:8px;
-    padding:12px 16px;
-    margin:12px 0;
-  }
-  .link-row a.url{
-    color:var(--text);
-    text-decoration:none;
-    font-size:14px;
-    font-family:var(--mono);
-    word-break:break-all;
-  }
+  .field{display:grid; gap:6px; margin:12px 0 4px;}
+  .field label{font-size:13px; color:var(--dim);}
+  .field input{width:100%; font-family:var(--mono); font-size:15px; background:var(--well); color:var(--strong); border:1px solid var(--amber-line); border-radius:8px; padding:10px 12px;}
+
+  .link-row{display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 16px; margin:10px 0;}
+  .link-row a.url{color:var(--text); text-decoration:none; font-size:14px; font-family:var(--mono); min-width:0; word-break:break-all;}
   .link-row a.url:hover{color:var(--amber);}
-  .go-btn{
-    flex-shrink:0;
-    background:var(--amber-soft);
-    color:var(--amber);
-    border:1px solid rgba(224,164,88,0.3);
-    padding:6px 13px;
-    border-radius:6px;
-    font-size:12px;
-    font-family:var(--mono);
-    font-weight:600;
-    text-decoration:none;
-    white-space:nowrap;
-  }
-  .go-btn:hover{background:var(--amber);color:#14171c;}
+  .go-btn{flex-shrink:0; background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber-line); padding:6px 13px; border-radius:6px; font-size:12px; font-family:var(--mono); font-weight:600; text-decoration:none;}
+  .go-btn:hover{background:var(--amber); color:var(--bg);}
 
-  .warn{
-    margin-top:12px;
-    background:rgba(224,164,88,0.08);
-    border:1px solid rgba(224,164,88,0.25);
-    border-radius:8px;
-    padding:12px 14px;
-    font-size:13.5px;
-    color:#f0d6ac;
-  }
+  .warn{margin-top:10px; background:rgba(224,164,88,0.08); border:1px solid rgba(224,164,88,0.25); border-radius:8px; padding:11px 14px; font-size:13.5px; color:var(--amber-text);}
   .warn b{color:var(--amber);}
+  .top-warn{margin-top:18px;}
 
-  .checklist{
-    margin:40px auto 0;
-    max-width:720px;
-    padding:22px 24px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-left:3px solid var(--amber);
-    border-radius:8px;
-  }
-  .checklist h2{
-    font-size:13px;
-    text-transform:uppercase;
-    letter-spacing:0.1em;
-    color:var(--amber);
-    margin:0 0 14px;
-  }
-  .checklist ul{margin:0;padding:0;list-style:none;}
-  .checklist li{
-    display:flex;
-    gap:10px;
-    font-size:14.5px;
-    color:var(--text);
-    padding:7px 0;
-    border-bottom:1px solid var(--line);
-  }
+  .checklist{margin-top:36px; padding:20px 22px; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--amber); border-radius:8px;}
+  .checklist h2{font-size:13px; text-transform:uppercase; letter-spacing:0.1em; color:var(--amber); margin:0 0 10px;}
+  .checklist ul{margin:0; padding:0; list-style:none;}
+  .checklist li{display:flex; gap:10px; font-size:14.5px; padding:7px 0; border-bottom:1px solid var(--line);}
   .checklist li:last-child{border-bottom:none;}
-  .checklist li::before{
-    content:"○";
-    color:var(--amber);
-    flex-shrink:0;
-  }
+  .checklist li::before{content:"○"; color:var(--amber); flex-shrink:0;}
+  .checklist li > span{min-width:0;}
 
-  footer{
-    max-width:720px;
-    margin:40px auto 0;
-    padding:24px;
-    text-align:center;
-    color:var(--dim);
-    font-size:13px;
-    font-family:var(--mono);
+  @media (max-width:480px){
+    header{padding:36px 16px 22px;}
+    main{padding:0 16px;}
+    .step{gap:14px;}
+    .checklist{padding:16px;}
   }
 </style>
-</head>
-<body>
 
 <header>
   <div class="wrap">
-    <p class="eyebrow">鴻儒筆記 ·SRT</p>
+    <p class="eyebrow">鴻儒筆記 · SRT</p>
     <h1>用 Whisper 自動生成 SRT 字幕</h1>
-    <p class="sub">不用裝任何軟體，全部在瀏覽器裡完成。把影片轉成 mp3 上傳，跑一段程式碼，幾分鐘後下載字幕檔。</p>
+    <p class="sub" data-mode="colab">不用裝任何軟體，全部在瀏覽器裡完成。把影片轉成 mp3 上傳，跑一段程式碼，幾分鐘後下載字幕檔。</p>
+    <p class="sub" data-mode="local" hidden>在自己電腦上跑。步驟 1–3 只做一次，之後每支影片只要做 4、5 兩步，影片檔可以直接跑。</p>
+    <div class="mode" role="tablist" aria-label="執行方式">
+      <button id="mode-colab" role="tab" aria-selected="true" data-set-mode="colab">線上版<small>Google Colab</small></button>
+      <button id="mode-local" role="tab" aria-selected="false" data-set-mode="local">本地端<small>自己的電腦</small></button>
+    </div>
   </div>
 </header>
 
 <main>
+
+<!-- ============ 線上版 ============ -->
+<section data-mode="colab">
 
   <div class="step">
     <div class="num">1</div>
@@ -265,10 +127,8 @@
     <div class="step-body">
       <h3>（建議）先切換成 GPU</h3>
       <p><b>執行階段</b> → <b>變更執行階段類型</b> → 硬體加速器選 <code>T4 GPU</code> → 儲存。</p>
-      <p class="note-inline">45 分鐘音檔用 GPU 約 5–10 分鐘，用 CPU 可能要 40 分鐘以上。</p>
-      <div class="warn">
-        <b>注意：</b>切換後頁面會重新連線，要在切換<b>之後</b>才上傳檔案。
-      </div>
+      <p class="note">45 分鐘音檔用 GPU 約 5–10 分鐘，用 CPU 可能要 40 分鐘以上。</p>
+      <div class="warn"><b>注意：</b>切換後頁面會重新連線，要在切換<b>之後</b>才上傳檔案。</div>
     </div>
   </div>
 
@@ -277,7 +137,7 @@
     <div class="step-body">
       <h3>上傳音訊檔</h3>
       <p>建議先把影片轉成 <code>mp3</code> 再上傳，檔案小很多、速度快很多，字幕結果完全一樣（Whisper 只聽聲音）。</p>
-      <p>左側「檔案」圖示 → 上傳檔案圖示，選好檔案後<b style="color:#fff;">務必等左下角的轉圈圈完全停止</b>再進行下一步。</p>
+      <p>左側「檔案」圖示 → 上傳檔案圖示，選好檔案後<b>務必等左下角的轉圈圈完全停止</b>再進行下一步。</p>
       <div class="warn"><b>最常出錯的原因：</b>沒等上傳完成就直接跑下一步。</div>
     </div>
   </div>
@@ -286,16 +146,16 @@
     <div class="num">4</div>
     <div class="step-body">
       <h3>貼上並執行程式碼</h3>
-      <p>把下面的「你的檔名.mp3」換成你實際上傳的檔名（要完全一致，含底線、空格），貼進 cell 後按左邊的播放鍵。</p>
-      <div class="code-block">
-        <div class="code-top">
-          <span class="code-label">python · colab cell</span>
-          <button class="copy-btn" onclick="copyCode('code1', this)">複製</button>
-        </div>
-        <pre id="code1">!pip install -U openai-whisper
-!whisper "你的檔名.mp3" --model medium --language Chinese --output_format srt</pre>
+      <div class="field">
+        <label for="fname-colab">輸入你上傳的檔名（含副檔名，大小寫、空格要一致）</label>
+        <input id="fname-colab" type="text" value="123.mp3" autocomplete="off" spellcheck="false">
       </div>
-      <div class="warn"><b>參數說明：</b> model 可選 tiny / base / small / medium / large，越大越準但越慢；medium 是中文的平衡點。檔名若含空格記得保留引號。</div>
+      <div class="code-block">
+        <div class="code-top"><span class="code-label">python · colab cell</span><button class="copy-btn" data-copy="cmd-colab">複製</button></div>
+        <pre id="cmd-colab"></pre>
+      </div>
+      <p class="note">貼進 cell 後按左邊的播放鍵。Colab 每次重新連線都會清空，所以安裝那行每次都要一起跑。</p>
+      <div class="warn"><b>參數說明：</b>model 可選 tiny / base / small / medium / large，越大越準但越慢；medium 是中文的平衡點。最後兩個參數修正時間軸卡在整 2 秒的問題。</div>
     </div>
   </div>
 
@@ -307,31 +167,209 @@
     </div>
   </div>
 
+  <div class="checklist">
+    <h2>常見問題自查</h2>
+    <ul>
+      <li><span>出現「No such file or directory」→ 檔案還沒上傳完，或檔名打錯</span></li>
+      <li><span>出現「whisper: command not found」→ 工作階段重置過，安裝那行要一起跑</span></li>
+      <li><span>字幕只跑出前面一小段 → 上傳沒等完成，刪掉重傳一次</span></li>
+      <li><span>跑很久還沒好 → 確認是不是還在用 CPU，沒切到 GPU</span></li>
+      <li><span>專有名詞、人名常認錯 → 屬正常現象，跑完後人工校對一輪</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 本地端 ============ -->
+<section data-mode="local" hidden>
+
+  <div class="os-bar">
+    <span>你的電腦是</span>
+    <div class="tabs" role="tablist" aria-label="作業系統">
+      <button class="tab" id="tab-mac" role="tab" aria-selected="true" data-os="mac">Mac</button>
+      <button class="tab" id="tab-win" role="tab" aria-selected="false" data-os="win">Windows</button>
+    </div>
+  </div>
+
+  <div class="warn top-warn"><b>指令前面不要加 <code>!</code></b>。<code>!</code> 只有 Colab 才用，終端機加了會亂跑之前打過的指令。</div>
+
+  <div class="phase"><b>第一次設定</b><span>做過就跳過</span></div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div class="step-body">
+      <h3>確認有 Python</h3>
+      <div data-os="mac">
+        <p>開「終端機」，輸入 <code>python3 --version</code>。有版本號就跳到第 2 步；跳出安裝「命令列開發者工具」的視窗就按安裝。</p>
+      </div>
+      <div data-os="win" hidden>
+        <div class="code-block">
+          <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c1w">複製</button></div>
+          <pre id="c1w">winget install Python.Python.3.12</pre>
+        </div>
+        <p class="note">裝完把終端機關掉重開。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div class="step-body">
+      <h3>安裝 ffmpeg</h3>
+      <div data-os="mac">
+        <p>需要先有 Homebrew，沒有的話到官網複製首頁那行貼進終端機。裝完畫面最後的 <b>Next steps</b> 那幾行也要照貼執行。</p>
+        <div class="link-row">
+          <a class="url" href="https://brew.sh" target="_blank" rel="noopener">brew.sh</a>
+          <a class="go-btn" href="https://brew.sh" target="_blank" rel="noopener">前往 →</a>
+        </div>
+        <div class="code-block">
+          <div class="code-top"><span class="code-label">terminal</span><button class="copy-btn" data-copy="c2m">複製</button></div>
+          <pre id="c2m">brew install ffmpeg</pre>
+        </div>
+      </div>
+      <div data-os="win" hidden>
+        <div class="code-block">
+          <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c2w">複製</button></div>
+          <pre id="c2w">winget install Gyan.FFmpeg</pre>
+        </div>
+      </div>
+      <p class="note">輸入 <code>ffmpeg -version</code> 有版本號就是裝好了。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div class="step-body">
+      <h3>安裝 Whisper</h3>
+      <div data-os="mac">
+        <div class="code-block">
+          <div class="code-top"><span class="code-label">terminal</span><button class="copy-btn" data-copy="c3m">複製</button></div>
+          <pre id="c3m">pip3 install -U openai-whisper</pre>
+        </div>
+      </div>
+      <div data-os="win" hidden>
+        <div class="code-block">
+          <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c3w">複製</button></div>
+          <pre id="c3w">pip install -U openai-whisper</pre>
+        </div>
+      </div>
+      <p class="note">一大串 WARNING 可以忽略，看到 <code>Successfully installed</code> 或 <code>Requirement already satisfied</code> 就是好了。</p>
+    </div>
+  </div>
+
+  <div class="phase"><b>之後每次</b><span>每支影片重複</span></div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div class="step-body">
+      <h3>切到檔案所在的資料夾</h3>
+      <p>打 <code>cd</code> 加一個空格，把資料夾拖進終端機視窗，按 Enter。</p>
+      <div class="code-block">
+        <div class="code-top"><span class="code-label">範例</span><button class="copy-btn" data-copy="c4">複製</button></div>
+        <pre id="c4">cd ~/Movies</pre>
+      </div>
+      <p class="note">不確定檔名就打 <code>ls</code> 列出來看。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">5</div>
+    <div class="step-body">
+      <h3>執行</h3>
+      <div class="field">
+        <label for="fname-local">輸入檔名（含副檔名，大小寫、空格要一致）</label>
+        <input id="fname-local" type="text" value="123.mov" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="code-block">
+        <div class="code-top"><span class="code-label">複製後貼進終端機</span><button class="copy-btn" data-copy="cmd-local">複製</button></div>
+        <pre id="cmd-local"></pre>
+      </div>
+      <p class="note">第一次執行會下載模型（約 1.5 GB），之後不用再下載。跑完 <code>.srt</code> 會出現在同一個資料夾。</p>
+      <div class="warn"><b>參數：</b>最後兩個參數修正時間軸卡在整 2 秒的問題。CPU 太慢可把 <code>medium</code> 改成 <code>small</code>。</div>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <h2>常見問題</h2>
+    <ul>
+      <li><span><code>command not found: whisper</code> → 用上面 <code>python3 -m whisper</code> 開頭的寫法就不會出現</span></li>
+      <li><span><code>No such file or directory: 'ffmpeg'</code> → 第 2 步沒裝好</span></li>
+      <li><span>找不到檔案 → 檔名打錯，或沒先 <code>cd</code> 到那個資料夾</span></li>
+      <li><span>「FP16 is not supported on CPU」→ 只是提示，可忽略</span></li>
+      <li><span>專有名詞、人名認錯 → 正常，跑完人工校對一輪</span></li>
+    </ul>
+  </div>
+</section>
+
 </main>
 
-<div class="checklist">
-  <h2>常見問題自查</h2>
-  <ul>
-    <li>出現「No such file or directory」→ 檔案還沒上傳完，或檔名打錯</li>
-    <li>字幕只跑出前面一小段 → 上傳沒等完成，刪掉重傳一次</li>
-    <li>跑很久還沒好 → 確認是不是還在用 CPU，沒切到 GPU</li>
-    <li>專有名詞、人名常認錯 → 屬正常現象，跑完後人工校對一輪</li>
-  </ul>
-</div>
-
 <script>
-function copyCode(id, btn){
-  const text = document.getElementById(id).innerText;
-  navigator.clipboard.writeText(text).then(()=>{
-    const original = btn.textContent;
-    btn.textContent = '已複製 ✓';
-    btn.classList.add('copied');
-    setTimeout(()=>{
-      btn.textContent = original;
-      btn.classList.remove('copied');
-    }, 1800);
+(function(){
+  var FLAGS = ' --model medium --language Chinese --output_format srt --word_timestamps True --condition_on_previous_text False';
+  var state = { mode:'colab', os:'mac' };
+  var esc = function(s){ return s.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); };
+  var store = {
+    get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+  var inColab = document.getElementById('fname-colab');
+  var inLocal = document.getElementById('fname-local');
+  var clean = function(el, fallback){ return esc((el.value.trim() || fallback).replace(/"/g, '')); };
+
+  function render(){
+    document.getElementById('cmd-colab').innerHTML =
+      '!pip install -U openai-whisper\n!whisper "<span class="fn">' + clean(inColab, '你的檔名.mp3') + '</span>"' + FLAGS;
+    var py = state.os === 'mac' ? 'python3' : 'python';
+    document.getElementById('cmd-local').innerHTML =
+      py + ' -m whisper "<span class="fn">' + clean(inLocal, '你的檔名.mov') + '</span>"' + FLAGS;
+  }
+
+  function apply(){
+    document.querySelectorAll('[data-set-mode]').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.setMode === state.mode)); });
+    document.querySelectorAll('[data-mode]').forEach(function(el){ el.hidden = el.dataset.mode !== state.mode; });
+    document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.os === state.os)); });
+    document.querySelectorAll('div[data-os]').forEach(function(el){ el.hidden = el.dataset.os !== state.os; });
+    store.set('whisper-mode', state.mode);
+    store.set('whisper-os', state.os);
+    render();
+  }
+
+  document.querySelectorAll('[data-set-mode]').forEach(function(b){
+    b.addEventListener('click', function(){ state.mode = b.dataset.setMode; apply(); });
   });
-}
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){ state.os = t.dataset.os; apply(); });
+  });
+
+  var n1 = store.get('whisper-fname-colab'); if(n1) inColab.value = n1;
+  var n2 = store.get('whisper-fname'); if(n2) inLocal.value = n2;
+  inColab.addEventListener('input', function(){ render(); store.set('whisper-fname-colab', inColab.value); });
+  inLocal.addEventListener('input', function(){ render(); store.set('whisper-fname', inLocal.value); });
+
+  var hash = (location.hash || '').slice(1);
+  var m = store.get('whisper-mode'), o = store.get('whisper-os');
+  if(hash === 'colab' || hash === 'local') state.mode = hash;
+  else if(m === 'colab' || m === 'local') state.mode = m;
+  if(o === 'mac' || o === 'win') state.os = o;
+  else state.os = /Win/i.test(navigator.platform || navigator.userAgent) ? 'win' : 'mac';
+  apply();
+
+  function flash(btn, label){
+    btn.textContent = label; btn.classList.add('copied');
+    setTimeout(function(){ btn.textContent = '複製'; btn.classList.remove('copied'); }, 1800);
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pre = document.getElementById(btn.dataset.copy);
+      var fallback = function(){
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        flash(btn, '已選取，請手動複製');
+      };
+      try{ navigator.clipboard.writeText(pre.innerText).then(function(){ flash(btn, '已複製 ✓'); }, fallback); }
+      catch(e){ fallback(); }
+    });
+  });
+})();
 </script>
-</body>
-</html>
+
+</body></html>
