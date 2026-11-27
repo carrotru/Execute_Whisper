@@ -48,9 +48,12 @@
   .num{font-family:var(--mono); font-size:14px; font-weight:600; color:var(--amber); background:var(--amber-soft); border:1px solid var(--amber-line); width:34px; height:34px; min-width:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;}
   .step-body{min-width:0; flex:1;}
   .step-body h3{margin:4px 0 8px; font-size:18px; color:var(--strong); font-weight:600;}
+  .step-body h3 small{font-size:13px; font-weight:400; color:var(--dim); margin-left:6px;}
   .step-body p{margin:0 0 8px;}
   .step-body b{color:var(--strong);}
   .note{color:var(--dim); font-size:13.5px;}
+  .ok{color:var(--green); font-size:13.5px; margin:6px 0 0;}
+  kbd{font-family:var(--mono); font-size:12.5px; background:var(--panel); border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; color:var(--strong);}
 
   code{font-family:var(--mono); background:var(--well); border:1px solid var(--line); padding:1px 7px; border-radius:5px; font-size:13.5px; color:var(--code); overflow-wrap:anywhere;}
   .code-block{background:var(--well); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:10px 0;}
@@ -65,6 +68,7 @@
   .field{display:grid; gap:6px; margin:12px 0 4px;}
   .field label{font-size:13px; color:var(--dim);}
   .field input{width:100%; font-family:var(--mono); font-size:15px; background:var(--well); color:var(--strong); border:1px solid var(--amber-line); border-radius:8px; padding:10px 12px;}
+  .field input::placeholder{color:var(--dim);}
 
   .link-row{display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 16px; margin:10px 0;}
   .link-row a.url{color:var(--text); text-decoration:none; font-size:14px; font-family:var(--mono); min-width:0; word-break:break-all;}
@@ -97,10 +101,10 @@
     <p class="eyebrow">鴻儒筆記 · SRT</p>
     <h1>用 Whisper 自動生成 SRT 字幕</h1>
     <p class="sub" data-mode="colab">不用裝任何軟體，全部在瀏覽器裡完成。把影片轉成 mp3 上傳，跑一段程式碼，幾分鐘後下載字幕檔。</p>
-    <p class="sub" data-mode="local" hidden>在自己電腦上跑。步驟 1–3 只做一次，之後每支影片只要做 4、5 兩步，影片檔可以直接跑。</p>
+    <p class="sub" data-mode="local" hidden>在自己電腦上跑。步驟 1–3 只做一次，之後每支影片只要做第 4 步，影片檔可以直接跑。</p>
     <div class="mode" role="tablist" aria-label="執行方式">
-      <button id="mode-colab" role="tab" aria-selected="true" data-set-mode="colab">線上版<small>Google Colab</small></button>
-      <button id="mode-local" role="tab" aria-selected="false" data-set-mode="local">本地端<small>自己的電腦</small></button>
+      <button id="mode-colab" role="tab" aria-selected="true" aria-controls="panel-colab" data-set-mode="colab">線上版<small>Google Colab</small></button>
+      <button id="mode-local" role="tab" aria-selected="false" aria-controls="panel-local" data-set-mode="local">本地端<small>自己的電腦</small></button>
     </div>
   </div>
 </header>
@@ -108,7 +112,7 @@
 <main>
 
 <!-- ============ 線上版 ============ -->
-<section data-mode="colab">
+<section id="panel-colab" role="tabpanel" aria-labelledby="mode-colab" data-mode="colab">
 
   <div class="step">
     <div class="num">1</div>
@@ -136,7 +140,7 @@
     <div class="num">3</div>
     <div class="step-body">
       <h3>上傳音訊檔</h3>
-      <p>建議先把影片轉成 <code>mp3</code> 再上傳，檔案小很多、速度快很多，字幕結果完全一樣（Whisper 只聽聲音）。</p>
+      <p>建議先把影片轉成 <code>mp3</code> 再上傳，檔案小很多、速度快很多，字幕結果幾乎沒差（Whisper 只聽聲音）。</p>
       <p>左側「檔案」圖示 → 上傳檔案圖示，選好檔案後<b>務必等左下角的轉圈圈完全停止</b>再進行下一步。</p>
       <div class="warn"><b>最常出錯的原因：</b>沒等上傳完成就直接跑下一步。</div>
     </div>
@@ -155,7 +159,7 @@
         <pre id="cmd-colab"></pre>
       </div>
       <p class="note">貼進 cell 後按左邊的播放鍵。Colab 每次重新連線都會清空，所以安裝那行每次都要一起跑。</p>
-      <div class="warn"><b>參數說明：</b>model 可選 tiny / base / small / medium / large，越大越準但越慢；medium 是中文的平衡點。最後兩個參數修正時間軸卡在整 2 秒的問題。</div>
+      <div class="warn"><b>參數說明：</b>model 可選 tiny / base / small / medium / large，越大越準但越慢；medium 是中文的平衡點。<code>--word_timestamps</code> 和 <code>--condition_on_previous_text</code> 兩個參數修正時間軸卡在整 2 秒的問題。</div>
     </div>
   </div>
 
@@ -163,7 +167,7 @@
     <div class="num">5</div>
     <div class="step-body">
       <h3>下載 SRT</h3>
-      <p>跑完後左側檔案列表會多一個 <code>.srt</code> 檔，右鍵點它選「下載」就能存到電腦上直接套用到剪輯軟體。</p>
+      <p>跑完後左側檔案列表會多一個 <span id="out-colab"></span>（沒看到就按列表上方的重新整理），右鍵點它選「下載」就能存到電腦上，直接套用到剪輯軟體。</p>
     </div>
   </div>
 
@@ -180,7 +184,7 @@
 </section>
 
 <!-- ============ 本地端 ============ -->
-<section data-mode="local" hidden>
+<section id="panel-local" role="tabpanel" aria-labelledby="mode-local" data-mode="local" hidden>
 
   <div class="os-bar">
     <span>你的電腦是</span>
@@ -206,7 +210,7 @@
           <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c1w">複製</button></div>
           <pre id="c1w">winget install Python.Python.3.12</pre>
         </div>
-        <p class="note">裝完把終端機關掉重開。</p>
+        <p class="note">裝完<b>把終端機關掉重開</b>，再輸入 <code>python --version</code> 確認有版本號。</p>
       </div>
     </div>
   </div>
@@ -231,6 +235,7 @@
           <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c2w">複製</button></div>
           <pre id="c2w">winget install Gyan.FFmpeg</pre>
         </div>
+        <p class="note">裝完一樣要<b>把終端機關掉重開</b>，不然會找不到 ffmpeg。</p>
       </div>
       <p class="note">輸入 <code>ffmpeg -version</code> 有版本號就是裝好了。</p>
     </div>
@@ -243,13 +248,13 @@
       <div data-os="mac">
         <div class="code-block">
           <div class="code-top"><span class="code-label">terminal</span><button class="copy-btn" data-copy="c3m">複製</button></div>
-          <pre id="c3m">pip3 install -U openai-whisper</pre>
+          <pre id="c3m">python3 -m pip install -U openai-whisper</pre>
         </div>
       </div>
       <div data-os="win" hidden>
         <div class="code-block">
           <div class="code-top"><span class="code-label">powershell</span><button class="copy-btn" data-copy="c3w">複製</button></div>
-          <pre id="c3w">pip install -U openai-whisper</pre>
+          <pre id="c3w">python -m pip install -U openai-whisper</pre>
         </div>
       </div>
       <p class="note">一大串 WARNING 可以忽略，看到 <code>Successfully installed</code> 或 <code>Requirement already satisfied</code> 就是好了。</p>
@@ -261,39 +266,32 @@
   <div class="step">
     <div class="num">4</div>
     <div class="step-body">
-      <h3>切到檔案所在的資料夾</h3>
-      <p>打 <code>cd</code> 加一個空格，把資料夾拖進終端機視窗，按 Enter。</p>
-      <div class="code-block">
-        <div class="code-top"><span class="code-label">範例</span><button class="copy-btn" data-copy="c4">複製</button></div>
-        <pre id="c4">cd ~/Movies</pre>
-      </div>
-      <p class="note">不確定檔名就打 <code>ls</code> 列出來看。</p>
-    </div>
-  </div>
-
-  <div class="step">
-    <div class="num">5</div>
-    <div class="step-body">
-      <h3>執行</h3>
+      <h3>選影片並執行</h3>
+      <p data-os="mac">在 Finder 選取影片檔，按 <kbd>⌥ Option</kbd> + <kbd>⌘ Command</kbd> + <kbd>C</kbd> 拷貝路徑，貼到下面。</p>
+      <p data-os="win" hidden>在檔案總管選取影片檔，按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>（或右鍵 →「複製路徑」），貼到下面。</p>
       <div class="field">
-        <label for="fname-local">輸入檔名（含副檔名，大小寫、空格要一致）</label>
-        <input id="fname-local" type="text" value="123.mov" autocomplete="off" spellcheck="false">
+        <label for="path-local">貼上影片檔的路徑</label>
+        <input id="path-local" type="text" autocomplete="off" spellcheck="false">
       </div>
+      <p class="note" id="path-warn" hidden></p>
       <div class="code-block">
         <div class="code-top"><span class="code-label">複製後貼進終端機</span><button class="copy-btn" data-copy="cmd-local">複製</button></div>
         <pre id="cmd-local"></pre>
       </div>
-      <p class="note">第一次執行會下載模型（約 1.5 GB），之後不用再下載。跑完 <code>.srt</code> 會出現在同一個資料夾。</p>
-      <div class="warn"><b>參數：</b>最後兩個參數修正時間軸卡在整 2 秒的問題。CPU 太慢可把 <code>medium</code> 改成 <code>small</code>。</div>
+      <p class="note">不用先 <code>cd</code>，在哪個資料夾執行都可以。跑完 <code>.srt</code> 會出現在影片旁邊。第一次執行會下載模型（約 1.5 GB），之後不用再下載。</p>
+      <div class="warn"><b>參數：</b><code>--word_timestamps</code> 和 <code>--condition_on_previous_text</code> 兩個參數修正時間軸卡在整 2 秒的問題。CPU 太慢可把 <code>medium</code> 改成 <code>small</code>。</div>
     </div>
   </div>
 
   <div class="checklist">
     <h2>常見問題</h2>
     <ul>
-      <li><span><code>command not found: whisper</code> → 用上面 <code>python3 -m whisper</code> 開頭的寫法就不會出現</span></li>
-      <li><span><code>No such file or directory: 'ffmpeg'</code> → 第 2 步沒裝好</span></li>
-      <li><span>找不到檔案 → 檔名打錯，或沒先 <code>cd</code> 到那個資料夾</span></li>
+      <li><span><code>command not found: whisper</code> → 用上面 <code>python -m whisper</code> 開頭的寫法就不會出現</span></li>
+      <li><span><code>No module named whisper</code> → 安裝和執行用到不同的 Python，第 3 步請照上面的指令重裝一次</span></li>
+      <li><span>Mac 安裝時出現 <code>externally-managed-environment</code> → 在第 3 步指令最後加上 <code>--user --break-system-packages</code> 再跑一次</span></li>
+      <li><span>Windows 打 <code>python</code> 跳出 Microsoft Store 或沒反應 → 把指令開頭的 <code>python</code> 換成 <code>py</code></span></li>
+      <li><span><code>No such file or directory: 'ffmpeg'</code> → 第 2 步沒裝好，或裝完沒重開終端機</span></li>
+      <li><span>找不到檔案 → 路徑貼錯，重新在 Finder／檔案總管複製一次影片的路徑</span></li>
       <li><span>「FP16 is not supported on CPU」→ 只是提示，可忽略</span></li>
       <li><span>專有名詞、人名認錯 → 正常，跑完人工校對一輪</span></li>
     </ul>
@@ -305,6 +303,7 @@
 <script>
 (function(){
   var FLAGS = ' --model medium --language Chinese --output_format srt --word_timestamps True --condition_on_previous_text False';
+  var EXAMPLE = { mac:'/Users/你的名字/Movies/123.mov', win:'C:\\Users\\你的名字\\Videos\\123.mp4' };
   var state = { mode:'colab', os:'mac' };
   var esc = function(s){ return s.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); };
   var store = {
@@ -312,24 +311,84 @@
     set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   };
   var inColab = document.getElementById('fname-colab');
-  var inLocal = document.getElementById('fname-local');
-  var clean = function(el, fallback){ return esc((el.value.trim() || fallback).replace(/"/g, '')); };
+  var inPath = document.getElementById('path-local');
+  var pathWarn = document.getElementById('path-warn');
+
+  // 用單引號包起來：zsh 和 PowerShell 都不會再解讀 ! $ ` 等符號
+  function quote(s){
+    if(/^[\w.\/\\:~-]+$/.test(s) && !/^-/.test(s)) return s;  // 沒有特殊字元就不用加引號，比較好讀
+    return state.os === 'win' ? "'" + s.replace(/'/g, "''") + "'"
+                              : "'" + s.replace(/'/g, "'\\''") + "'";
+  }
+  function base(name){ return name.replace(/\.[^.\/\\]+$/, ''); }
+  function fn(s){ return '<span class="fn">' + esc(s) + '</span>'; }
+
+  // 把各種來源的路徑整理乾淨：去掉 cd、引號、file://、拖曳產生的跳脫字元
+  function cleanPath(raw){
+    var p = raw.trim().replace(/^cd\s+/i, '').trim();
+    if(/^file:\/\//i.test(p)){
+      try{ p = decodeURIComponent(p.replace(/^file:\/\//i, '')); }catch(e){}
+      if(/^\/[A-Za-z]:/.test(p)) p = p.slice(1).replace(/\//g, '\\');
+    }
+    if(/^(['"]).*\1$/.test(p)) p = p.slice(1, -1);
+    else if(state.os === 'mac') p = p.replace(/\\(.)/g, '$1');
+    if(p.length > 1) p = p.replace(/[\/\\]+$/, '');
+    return p;
+  }
+
+  // 路徑加引號；Mac 的 ~ 放在引號裡不會被展開，所以留在引號外面
+  function qpath(p){
+    if(state.os === 'mac' && /^~\//.test(p)) return '~/' + quote(p.slice(2));
+    return quote(p);
+  }
+  function dirOf(p){
+    var k = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+    if(k < 0) return '';
+    if(k === 0) return p.slice(0, 1);
+    var d = p.slice(0, k);
+    return /^[A-Za-z]:$/.test(d) ? d + '\\' : d;  // D: 要寫成 D:\ 才是根目錄
+  }
+
+  function colabName(){ return (inColab.value.trim() || '你的檔名.mp3').replace(/"/g, ''); }
 
   function render(){
+    var cn = colabName(), cb = base(cn);
     document.getElementById('cmd-colab').innerHTML =
-      '!pip install -U openai-whisper\n!whisper "<span class="fn">' + clean(inColab, '你的檔名.mp3') + '</span>"' + FLAGS;
+      '!pip install -q -U openai-whisper\n' +
+      '!whisper "' + fn(cn) + '"' + FLAGS;
+    document.getElementById('out-colab').innerHTML = '<code>' + esc(cb) + '.srt</code>';
+
     var py = state.os === 'mac' ? 'python3' : 'python';
-    document.getElementById('cmd-local').innerHTML =
-      py + ' -m whisper "<span class="fn">' + clean(inLocal, '你的檔名.mov') + '</span>"' + FLAGS;
+    inPath.placeholder = '例如 ' + EXAMPLE[state.os];
+    var p = cleanPath(inPath.value) || EXAMPLE[state.os];
+    var dir = dirOf(p);
+    var cmd = py + ' -m whisper ' + fn(qpath(p));
+    // 指定輸出資料夾 = 影片所在的資料夾，就不用先 cd
+    if(dir) cmd += ' --output_dir ' + fn(qpath(dir));
+    document.getElementById('cmd-local').innerHTML = cmd + FLAGS;
+
+    var name = dir ? p.slice(dir.length).replace(/^[\/\\]/, '') : p;
+    var msg = '';
+    if(inPath.value.trim()){
+      if(!/\.[A-Za-z0-9]{2,5}$/.test(name)) msg = '⚠ 這看起來是資料夾，請選影片檔本身再複製路徑';
+      else if(!dir) msg = '⚠ 只有檔名沒有資料夾，要先在終端機 cd 到影片所在的資料夾';
+    }
+    pathWarn.textContent = msg; pathWarn.hidden = !msg;
   }
 
   function apply(){
-    document.querySelectorAll('[data-set-mode]').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.setMode === state.mode)); });
+    document.querySelectorAll('[role=tablist]').forEach(function(list){
+      list.querySelectorAll('[role=tab]').forEach(function(b){
+        var on = b.dataset.setMode ? b.dataset.setMode === state.mode : b.dataset.os === state.os;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+    });
     document.querySelectorAll('[data-mode]').forEach(function(el){ el.hidden = el.dataset.mode !== state.mode; });
-    document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.os === state.os)); });
-    document.querySelectorAll('div[data-os]').forEach(function(el){ el.hidden = el.dataset.os !== state.os; });
+    document.querySelectorAll('main [data-os]:not([role=tab])').forEach(function(el){ el.hidden = el.dataset.os !== state.os; });
     store.set('whisper-mode', state.mode);
     store.set('whisper-os', state.os);
+    try{ history.replaceState(null, '', '#' + state.mode); }catch(e){}
     render();
   }
 
@@ -339,11 +398,28 @@
   document.querySelectorAll('.tab').forEach(function(t){
     t.addEventListener('click', function(){ state.os = t.dataset.os; apply(); });
   });
+  // 分頁可用左右方向鍵切換
+  document.querySelectorAll('[role=tablist]').forEach(function(list){
+    list.addEventListener('keydown', function(e){
+      if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var tabs = Array.prototype.slice.call(list.querySelectorAll('[role=tab]'));
+      var i = tabs.indexOf(document.activeElement); if(i < 0) return;
+      var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.click(); next.focus(); e.preventDefault();
+    });
+  });
 
   var n1 = store.get('whisper-fname-colab'); if(n1) inColab.value = n1;
-  var n2 = store.get('whisper-fname'); if(n2) inLocal.value = n2;
+  // 讀回上次的路徑；舊版分開存的「資料夾＋檔名」也接得起來
+  var saved = store.get('whisper-path');
+  if(saved === null){
+    var od = store.get('whisper-folder'), on = store.get('whisper-fname-local') || store.get('whisper-fname');
+    if(od && on && !/\.[A-Za-z0-9]{2,5}$/.test(od.trim())) saved = od.trim().replace(/[\/\\]+$/, '') + (od.indexOf('\\') >= 0 ? '\\' : '/') + on;
+    else if(od) saved = od;
+  }
+  if(saved) inPath.value = saved;
   inColab.addEventListener('input', function(){ render(); store.set('whisper-fname-colab', inColab.value); });
-  inLocal.addEventListener('input', function(){ render(); store.set('whisper-fname', inLocal.value); });
+  inPath.addEventListener('input', function(){ store.set('whisper-path', inPath.value); render(); });
 
   var hash = (location.hash || '').slice(1);
   var m = store.get('whisper-mode'), o = store.get('whisper-os');
@@ -365,7 +441,7 @@
         var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
         flash(btn, '已選取，請手動複製');
       };
-      try{ navigator.clipboard.writeText(pre.innerText).then(function(){ flash(btn, '已複製 ✓'); }, fallback); }
+      try{ navigator.clipboard.writeText(pre.textContent).then(function(){ flash(btn, '已複製 ✓'); }, fallback); }
       catch(e){ fallback(); }
     });
   });
